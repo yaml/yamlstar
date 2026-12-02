@@ -204,10 +204,14 @@ jobs:
         p.write_text(text)
         PY
 
-    - name: Build release archives
+    - name: Build release archives and Python wheel
       run: |
         make release-lib VERSION="$VERSION"
         make release-cli VERSION="$VERSION"
+        # XXX Drop PYTHON-NAME once makeplus/makes#3 is merged
+        make -C python wheels-from-release VERSION="$VERSION" \
+          RELEASE-WHEEL-DIR=../dist \
+          'PYTHON-NAME=cpython-$(PYTHON-VERSION)-linux-aarch64-gnu'
 
     - name: Upload Linux AArch64 artifacts
       uses: actions/upload-artifact@v6
@@ -216,6 +220,7 @@ jobs:
         path: |
           dist/yamlstar-${{ inputs.version }}-linux-aarch64.tar.xz
           dist/libyamlstar-${{ inputs.version }}-linux-aarch64.tar.xz
+          python/dist/*.whl
         retention-days: 7
 
   build-macos-arm64:
@@ -307,6 +312,7 @@ jobs:
           TEST-WITH-GLOJURE="$PWD/.cache/glojure-source"
         make release-cli VERSION="$VERSION" \
           TEST-WITH-GLOJURE="$PWD/.cache/glojure-source"
+        # XXX Drop PYTHON-NAME once makeplus/makes#3 is merged
         make -C python wheel VERSION="$VERSION" \
           'PYTHON-NAME=cpython-$(PYTHON-VERSION)-macos-x86_64-none'
 
@@ -493,6 +499,17 @@ jobs:
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
 
+    - name: Smoke test Python wheel
+      run: |
+        wheel=$(find release-artifacts -type f -name '*.whl' | head -n1)
+        test -n "$wheel"
+        python3 -m venv "$RUNNER_TEMP/wheel-venv"
+        "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install "$wheel"
+        "$RUNNER_TEMP/wheel-venv/bin/python" - <<'PY'
+        import yamlstar
+        assert yamlstar.YAMLStar().load('a: 1') == {'a': 1}
+        PY
+
     - name: Use GitHub Leiningen mirror
       run: |
         make --no-print-directory -n default >/dev/null
@@ -619,6 +636,7 @@ jobs:
 
     - name: Run tests
       run: |
+        # XXX Drop PYTHON-NAME once makeplus/makes#3 is merged
         make test-all \
           TEST-TIME='date; time' \
           'PYTHON-NAME=cpython-$(PYTHON-VERSION)-macos-x86_64-none' \
@@ -1149,6 +1167,7 @@ jobs:
 
     - name: Run tests
       run: |
+        # XXX Drop PYTHON-NAME once makeplus/makes#3 is merged
         make test-all \
           TEST-TIME='date; time' \
           'PYTHON-NAME=cpython-$(PYTHON-VERSION)-macos-x86_64-none' \
