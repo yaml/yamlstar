@@ -79,6 +79,7 @@ include $M/lein.mk
 else
 $(error Unknown YAMLSTAR_ENGINE '$(YAMLSTAR_ENGINE)')
 endif
+include $M/node.mk
 include $M/perl.mk
 
 include $(COMMON)/common.mk
@@ -252,6 +253,18 @@ _prepare-gloat:
 	  GLOAT-DIR=$(GLOAT-DIR) \
 	  $(if $(YAML-PARSER-DIR),YAML-PARSER-DIR=$(YAML-PARSER-DIR))
 
+TUI-PACKAGE := cache/tui/$(CLI-GLOAT-NAME)/goyamlparser
+TUI-DEPS := ../gljdeps.edn
+ifeq ($(filter wasip1/%,$(GLOAT_PLATFORM)),)
+ifeq ($(RT),glj)
+TUI-DEPS := cache/tui/gljdeps.edn
+TUI-VERSION := $(word 2,$(shell $(PERL) -ne 'print if /^\s*github\.com\/climit-cc\/climit /' tui/go.mod))
+$(TUI-DEPS): ../gljdeps.edn tui/go.mod $(PERL)
+	mkdir -p $(@D)
+	$(PERL) -0777 -pe 's/(:deps\s*\{)/$$1github.com:climit-cc:climit {:mvn\/version "$(TUI-VERSION)"}\n  /' $< > $@
+endif
+endif
+
 $(CLI-BIN-GLOAT): _prepare-gloat _prepare-gloat-bin \
   $(GLOAT-RUN-DEPS) \
   $(GLOAT-CLI-GLJ-DEP) \
@@ -274,14 +287,19 @@ $(CLI-BIN-GLOAT): _prepare-gloat _prepare-gloat-bin \
   $(GLOAT-CORE)/api.clj \
   $(GLOAT-CLI-OPTIONS-SRC) \
   $(GLOAT-CORE)/contract.clj \
+  tui/definition.yaml $(wildcard tui/*.go) $(TUI-DEPS) \
   gloat/src/yamlstar/cli.clj
+	mkdir -p $(TUI-PACKAGE)
+	cp -R ../internal/goyamlparser/. $(TUI-PACKAGE)/
+	cp tui/start_wasip1.go $(TUI-PACKAGE)/
+	$(if $(filter cache/tui/gljdeps.edn,$(TUI-DEPS)),cp tui/profile.go tui/start.go tui/definition.yaml $(TUI-PACKAGE)/)
 	mkdir -p $(dir $@)
 	</dev/null env -u GOROOT $(GLOAT-GO-ENV) $(GLOAT-GLOJURE-ENV) \
 	  GLOAT_MODULE=github.com/yaml/yamlstar \
 	  GLOAT_GO=$(GO) \
-	  GLOAT_GLJDEPS=$(abspath ../gljdeps.edn) \
+	  GLOAT_GLJDEPS=$(abspath $(TUI-DEPS)) \
 	  $(GLOAT-PARSER-ENV) \
-	  GLOAT_EXTRA_GO_DIR=$(abspath ../internal/goyamlparser) \
+	  GLOAT_EXTRA_GO_DIR=$(abspath $(TUI-PACKAGE)) \
 	  GLOAT_ENGINE=$(GLOAT-ENGINE) \
 	  $(if $(LET_GO_SRC),LET_GO_SRC=$(abspath $(LET_GO_SRC))) \
 	  $(GLOAT-RUN) --force $(GLOAT-PLATFORM-OPT) \
@@ -344,3 +362,7 @@ $(CLI-BIN): $(CLI-JAR) $(GRAALVM) $(PLUGIN-HOST-LIB)
 	test -f $@
 	@echo "Native binary created at: $@"
 endif
+
+web-tui: $(GO) $(NODE)
+	$(MAKE) _build-gloat GLOAT_PLATFORM=wasip1/wasm CLI-GLOAT-NAME=yaml.wasm
+	cd tui && CGO_ENABLED=0 $(NODE) web/build.mjs

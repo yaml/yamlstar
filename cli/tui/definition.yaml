@@ -1,0 +1,184 @@
+title: yaml
+command:
+  plugins-flag: --config
+  plugins-key: plugin
+layout: grid
+layouts: [Columns, Stacked, Rows, Grid]
+split: {min: 0.2, default: 0.7, max: 0.8}
+max-outputs: 6
+max-output-width: 80
+outputs: [yaml-preserved, json-pretty, events, nodes]
+live: true
+mouse: true
+layover: true
+session-file: .yamlstar-tui.yaml
+input: |
+  # Compare the alias across representations.
+  colors: &colors [red, blue]
+  favorites: *colors
+formats:
+- id: yaml
+  label: YAML
+  flag: -y
+  aliases: [--yaml]
+- id: yaml-preserved
+  label: YAML preserved
+  flag: -Y
+  aliases: [--YAML]
+- id: json
+  label: JSON compact
+  flag: -j
+  aliases: [--json]
+- id: json-pretty
+  label: JSON pretty
+  flag: -J
+  aliases: [--JSON]
+- id: events
+  label: Events
+  flag: -e
+  aliases: [--event]
+- id: events-detailed
+  label: Events detailed
+  flag: -E
+  aliases: [--EVENT]
+- id: nodes
+  label: Nodes
+  flag: -n
+  aliases: [--node]
+- id: nodes-detailed
+  label: Nodes detailed
+  flag: -N
+  aliases: [--NODE]
+- {id: parse, label: Parse, args: [-D, parse]}
+- {id: compose, label: Compose, args: [-D, compose]}
+- {id: resolve, label: Resolve, args: [-D, resolve]}
+- {id: construct, label: Construct, args: [-D, construct]}
+- {id: debug, label: All debug stages, flag: -d}
+header:
+- {action: config, label: Options}
+- {action: help, label: Help}
+- {action: web, label: Web, terminal-only: true}
+- {action: share, label: Share}
+panels:
+  global:
+  - {field: live, label: Live run, terminal-only: true}
+  - {field: mouse, label: Mouse support, gap: true, terminal-only: true}
+  - {field: layout, label: Layout, gap: true}
+  - {field: layover, label: Modal layover, gap: true}
+  - {field: reset, label: Full reset, gap: true}
+  output:
+  - {field: from, label: Input representation, choices: [auto, yaml, event, node], args: [--from, '{value}'], formats: [yaml, yaml-preserved, json, json-pretty, events, events-detailed, nodes, nodes-detailed]}
+  - field: documents
+    label: Documents
+    choices: [All, First, Last]
+    flags: {First: first, Last: last}
+  - {field: installation, label: Plugin installation, choices: [Automatic, Disabled], flags: {Disabled: no-install}}
+  - {heading: Plugins, gap: true}
+  - {field: plugins, kind: controls}
+  - {field: copy, kind: button, label: Copy Settings, gap: true}
+copy-settings: [Options, Plugins]
+copy-fields:
+  Options: [from, first, last, no-install]
+  Plugins: [plugins]
+ignored-keys: [ctrl+b, ctrl+d, ctrl+f, ctrl+m, ctrl+w]
+shortcuts:
+  insert: ctrl+g
+  help: ctrl+h
+  config: ctrl+o
+  command: ctrl+s
+  run: ctrl+r
+  paneedit: ctrl+v
+  layout: ctrl+n
+  maximize: ctrl+x
+  clear: ctrl+l
+  pane: ctrl+p
+  tab: ctrl+t
+  quit: ctrl+q
+  suspend: ctrl+z
+help: |-
+  Shortcut keys:
+    Ctrl-C - twice to quit
+    Ctrl-G - give focused output to INPUT
+    Ctrl-H - help pane
+    Ctrl-L - clear and focus INPUT pane
+    Ctrl-N - next layout configuration
+    Ctrl-O - option settings pane
+    Ctrl-P + 0   - focus INPUT pane
+    Ctrl-P + 1…{last-pane-key} - focus OUTPUT-# pane
+    Ctrl-Q - save and quit
+    Ctrl-R - run all visible outputs
+    Ctrl-S - show and copy the CLI command for the active output
+    Ctrl-T - insert a hard tab in INPUT
+    Ctrl-V - open pane in editor (default vim)
+    Ctrl-X - toggle max view for current pane
+    Ctrl-Z - suspend (fg to resume)
+
+  Readline keys in INPUT:
+    Ctrl-A - move to start of line
+    Ctrl-E - move to end of line
+    Ctrl-K - delete to end of line
+    Ctrl-U - delete to start of line
+
+  Tab / Shift-Tab - next / previous control
+  Enter / Space - activate control
+  PgUp / PgDown - scroll current pane
+  Esc - close menu or pane
+
+  Edit YAML in INPUT.
+  Choose a format or processing stage in each output to compare results.
+site:
+  title: YAMLStar CLI
+  terminal-label: YAMLStar
+  guide-title: YAMLStar CLI
+  bridge: yamlstar
+  language: yaml
+  repository-url: https://github.com/yaml/yamlstar
+  reserved-keys: [c, n, q, v]
+  control-keys: [g, h, l, o, p, s, x]
+  hidden-help-keys: [c, n, q, t, v, z]
+  help: Use the toolbar to change layout or open the editor.
+toolbar:
+- {label: Options, key: o, icon: options}
+- {label: Next layout, key: n, icon: layout}
+- {label: Edit, key: v, icon: edit}
+- {label: Maximize, key: x, icon: maximize}
+- {label: Show CLI command, key: s, icon: command}
+plugin-controls:
+  tab-indent:
+  - id: mode
+    default: auto
+    choices: [default, auto, tabs]
+  - id: load
+    default-when:
+    - {field: mode, equals: tabs, value: tabs}
+    default: auto
+    choices: [default, auto, spaces, tabs]
+  - id: dump
+    default: tabs
+    choices: [default, spaces, tabs]
+  - id: auto
+    when: {load: auto}
+    default: document
+    choices: [default, document, stream]
+  alias-data:
+  - id: disable
+    kind: boolean
+    default: 'false'
+    choices: [default, 'true', 'false']
+  - id: stream
+    default: 'true'
+    default-when:
+    - {field: path, equals: 'true', value: 'true'}
+    - {other-than: [stream, disable, name, version], value: 'false'}
+    kind: boolean
+    choices: [default, 'true', 'false']
+  - id: path
+    kind: boolean
+    default: 'false'
+    choices: [default, 'true', 'false']
+  - id: env
+    kind: boolean
+    default: 'false'
+    choices: [default, 'true', 'false']
+  - id: file
+  - {id: data, kind: document}

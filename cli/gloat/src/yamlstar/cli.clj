@@ -23,6 +23,7 @@ Options:
   -f, --from STAGE   Force input stage: token, event, node, or yaml
       --file FILE    Read YAML from FILE
       --eval YAML    Read YAML from the command line
+      --tui          Open the interactive YAML explorer
   -e, --event        Event output
   -E, --EVENT        Event output with metadata
   -n, --node         Node representation output
@@ -70,6 +71,7 @@ Options:
   [["-f" "--from STAGE"]
    [nil "--file FILE"]
    [nil "--eval YAML"]
+   [nil "--tui"]
    ["-e" "--event"]
    ["-E" "--EVENT"]
    ["-n" "--node"]
@@ -355,6 +357,15 @@ Options:
       (:help opts) (println usage-text)
       (:version opts) (println (display-version))
       (:print-path opts) (println (default-library-path))
+      (or (:tui opts)
+          (and (empty? argv)
+               #?(:glj (github.com:yaml:yamlstar:internal:goyamlparser.InteractiveTUI)
+                  :lg false)))
+      #?(:glj (let [err (github.com:yaml:yamlstar:internal:goyamlparser.StartTUI
+                          (or (:file opts) (first (:arguments opts)) "")
+                          (or (:eval opts) "") (contains? opts :eval))]
+                (when-not (str/blank? err) (die err)))
+         :lg (die "--tui requires the Glojure CLI"))
       :else
       (try
         (when (contains? opts :library-path)

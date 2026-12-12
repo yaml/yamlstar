@@ -22,12 +22,12 @@ WATCH-DEPS := $(if $(wildcard src),watch)
 
 default::
 # Build main site (production)
-site: $(DEPS)
+site: tui $(DEPS)
 	mkdocs build -d $@
 	$(foreach dir,spec type,$(if $(wildcard $(dir)),cp -r $(dir) $@/;))
 
 # Serve locally with MkDocs (starts watcher automatically)
-serve: $(DEPS) $(WATCH-DEPS)
+serve: tui $(DEPS) $(WATCH-DEPS)
 	mkdocs serve --livereload
 
 # Build alias for backwards compatibility
@@ -76,3 +76,8 @@ clean:: watch-stop
 
 docs/%.md: src/%.ys src/%.yaml
 	ys $< > $@
+
+
+# Build the interactive CLI and its browser-local YAMLStar processor.
+tui:
+	$(MAKE) -C ../cli web-tui
