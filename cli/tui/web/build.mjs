@@ -8,9 +8,10 @@ const go = (args, env = {}) => execFileSync('go', args, {
   encoding: 'utf8', env: {...process.env, ...env},
 });
 go(['mod', 'download']);
+const workspace = go(['env', 'GOWORK']).trim() || 'off';
 const library = go(['list', '-m', '-f', '{{.Dir}}', 'github.com/climit-cc/climit']).trim();
 const {buildSite} = await import(path.join(library, 'web/build.mjs'));
-const page = JSON.parse(go(['run', 'github.com/climit-cc/climit/cmd/site-config', 'definition.yaml']));
+const page = JSON.parse(go(['run', 'github.com/climit-cc/climit/cmd/site-config', 'climit.yaml']));
 page.help = '<p>Edit YAML in INPUT. Choose a representation or debug stage for each output. Open its Options to select documents and plugins. Processing runs locally in a browser worker.</p>';
 await fs.mkdir(cache, {recursive: true});
 for (const file of ['package.json', 'package-lock.json']) {
@@ -23,7 +24,8 @@ const {build} = await import(path.join(cache, 'node_modules/esbuild/lib/main.js'
 const support = path.join(cache, 'wasi.js');
 await build({absWorkingDir: cache, entryPoints: ['@bjorn3/browser_wasi_shim'], bundle: true,
   format: 'iife', globalName: 'yamlstarWasi', outfile: support});
-await buildSite({root, source: import.meta.dirname, cache, go, workspace: 'off',
-  directories: [root], repositoryURL: page.repositoryURL, page, license: path.resolve('../../License'),
+await buildSite({root, source: import.meta.dirname, cache, go, workspace,
+  directories: workspace === 'off' ? [root] : [root, library],
+  repositoryURL: page.repositoryURL, page, license: path.resolve('../../License'),
   processor: {wasm: path.resolve('../bin/yaml.wasm'), support, entry: path.join(import.meta.dirname, 'worker.js')}});
 await fs.cp(path.join(cache, 'site'), path.resolve('../../www/docs/yaml'), {recursive: true});

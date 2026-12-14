@@ -1,0 +1,353 @@
+# CLImit release that introduced this definition format.
+climit: v0.2.0
+
+# Application name displayed in the TUI and used as the session version key.
+title: yaml
+
+# How CLImit reads CLI arguments and builds pane commands and previews.
+command:
+  # Arguments prepended when processing a browser pane.
+  browser-prefix-args: [--no-install]
+
+  # Arguments appended when processing a browser pane.
+  browser-suffix-args: [-]
+
+  # Flag followed by a YAML argument containing the resolved settings section.
+  settings-flag: --config
+
+  # Wrap the resolved mapping under this key in the settings flag value.
+  settings-argument-key: plugin
+
+# Initial workspace layout ID.
+layout: grid
+
+# Available layouts in the order used by the layout switcher.
+layouts: [Columns, Stacked, Rows, Grid]
+
+# Minimum, initial, and maximum workspace fractions reserved for content
+# when an Options panel sits alongside it.
+split: {min: 0.2, default: 0.7, max: 0.8}
+
+# Maximum number of output panes.
+max-outputs: 12
+
+# Upper bound on the width sent to a processor for a pane.
+# A missing or zero width leaves the pane width uncapped.
+max-output-width: 80
+
+# Initial panes in display order, using the IDs declared in formats.
+outputs: [yaml-preserved, json-pretty, events, nodes]
+
+# Rerun outputs automatically after input or configuration changes.
+live: true
+
+# Enable terminal mouse interaction by default.
+mouse: true
+
+# Open Help and Options over the workspace by default.
+layover: true
+
+# Example text for the initial workspace input.
+input: |
+  # Compare the alias across representations.
+  colors: &colors [red, blue]
+  favorites: *colors
+
+# Selectable output formats in menu order.
+# id is the saved and processor-facing identifier. label is the menu text.
+# flag is the emitted CLI spelling. aliases are other accepted spellings.
+# args adds CLI arguments specific to the format.
+formats:
+- id: yaml
+  label: YAML
+  flag: -y
+  aliases: [--yaml]
+- id: yaml-preserved
+  label: YAML preserved
+  flag: -Y
+  aliases: [--YAML]
+- id: json
+  label: JSON compact
+  flag: -j
+  aliases: [--json]
+- id: json-pretty
+  label: JSON pretty
+  flag: -J
+  aliases: [--JSON]
+- id: events
+  label: Events
+  flag: -e
+  aliases: [--event]
+- id: events-detailed
+  label: Events detailed
+  flag: -E
+  aliases: [--EVENT]
+- id: nodes
+  label: Nodes
+  flag: -n
+  aliases: [--node]
+- id: nodes-detailed
+  label: Nodes detailed
+  flag: -N
+  aliases: [--NODE]
+- {id: parse, label: Parse, args: [-D, parse]}
+- {id: compose, label: Compose, args: [-D, compose]}
+- {id: resolve, label: Resolve, args: [-D, resolve]}
+- {id: construct, label: Construct, args: [-D, construct]}
+- {id: debug, label: All debug stages, flag: -d}
+
+# Ordered buttons in the TUI header.
+# Each entry binds an action to its visible label. terminal-only hides the
+# button in the browser.
+header:
+- {action: config, label: Options}
+- {action: help, label: Help}
+- {action: web, label: Web, terminal-only: true}
+- {action: share, label: Share}
+
+# Ordered rows in the Options panels.
+# field identifies a setting or action. label is the displayed text.
+# heading adds a section title. gap adds a blank row before the item.
+# terminal-only hides the item in the browser.
+panels:
+  # Workspace-wide settings and the action to reset the session.
+  global:
+  - {field: live, label: Live run, terminal-only: true}
+  - {field: mouse, label: Mouse support, gap: true, terminal-only: true}
+  - {field: layout, label: Layout, gap: true}
+  - {field: layover, label: Modal layover, gap: true}
+  - {field: reset, label: Full reset, gap: true}
+
+  # Settings and actions for the focused output pane.
+  # kind selects a widget or value type. Without a kind, a field with
+  # choices uses a menu. group assigns the row to a copy-settings category.
+  # choices lists menu labels in order, with the inherited choice first.
+  # args lists argv tokens, with {value} replaced by the stored value.
+  # flags maps menu labels to boolean field names and CLI flags.
+  # formats limits the field to the listed output format IDs.
+  output:
+  - {field: from, label: Input representation, choices: [auto, yaml, event, node], args: [--from, '{value}'], formats: [yaml, yaml-preserved, json, json-pretty, events, events-detailed, nodes, nodes-detailed]}
+  - field: documents
+    label: Documents
+    choices: [All, First, Last]
+    flags: {First: first, Last: last}
+  - {field: installation, label: Plugin installation, choices: [Automatic, Disabled], flags: {Disabled: no-install}}
+  - {heading: Plugins, gap: true}
+  - {field: plugins, kind: controls}
+  - {field: copy, kind: button, label: Copy Settings, gap: true}
+
+# Ordered categories shown by Copy Settings.
+copy-settings: [Options, Plugins]
+
+# Extra stored fields copied for each category, in addition to grouped rows.
+copy-fields:
+  Options: [from, first, last, no-install]
+  Plugins: [plugins]
+
+# Key combinations that CLImit ignores.
+ignored-keys: [ctrl+b, ctrl+d, ctrl+f, ctrl+m, ctrl+w]
+
+# Map TUI action IDs to key combinations.
+shortcuts:
+  # Replace the input with the focused output.
+  insert: ctrl+g
+
+  # Open Help.
+  help: ctrl+h
+
+  # Open workspace Options.
+  config: ctrl+o
+
+  # Show and copy the command for the active output.
+  command: ctrl+s
+
+  # Run all visible outputs.
+  run: ctrl+r
+
+  # Edit the focused input or output pane.
+  paneedit: ctrl+v
+
+  # Cycle through the configured layouts.
+  layout: ctrl+n
+
+  # Toggle the focused pane between maximized and normal size.
+  maximize: ctrl+x
+
+  # Clear the input and focus it.
+  clear: ctrl+l
+
+  # Wait for a digit to focus a pane.
+  pane: ctrl+p
+
+  # Insert a literal tab in the input.
+  tab: ctrl+t
+
+  # Save the session and exit.
+  quit: ctrl+q
+
+  # Suspend the terminal TUI.
+  suspend: ctrl+z
+
+# Text of the TUI Help pane. The profile replaces {last-pane-key} with the
+# highest output pane number selectable by a single digit.
+help: |-
+  Shortcut keys:
+    Ctrl-C - twice to quit
+    Ctrl-G - give focused output to INPUT
+    Ctrl-H - help pane
+    Ctrl-L - clear and focus INPUT pane
+    Ctrl-N - next layout configuration
+    Ctrl-O - option settings pane
+    Ctrl-P + 0   - focus INPUT pane
+    Ctrl-P + 1…{last-pane-key} - focus OUTPUT-# pane
+    Ctrl-Q - save and quit
+    Ctrl-R - run all visible outputs
+    Ctrl-S - show and copy the CLI command for the active output
+    Ctrl-T - insert a hard tab in INPUT
+    Ctrl-V - open pane in editor (default vim)
+    Ctrl-X - toggle max view for current pane
+    Ctrl-Z - suspend (fg to resume)
+
+  Readline keys in INPUT:
+    Ctrl-A - move to start of line
+    Ctrl-E - move to end of line
+    Ctrl-K - delete to end of line
+    Ctrl-U - delete to start of line
+
+  Tab / Shift-Tab - next / previous control
+  Enter / Space - activate control
+  PgUp / PgDown - scroll current pane
+  Esc - close menu or pane
+
+  Edit YAML in INPUT.
+  Choose a format or processing stage in each output to compare results.
+
+# Browser page, browser worker, and links used by the terminal TUI.
+site:
+  # Base URL used by the terminal TUI's Web and Share actions.
+  share-base-url: https://yamlstar.org/yaml/
+
+  # Browser page title.
+  title: YAMLStar CLI
+
+  # Accessible label for the browser terminal.
+  terminal-label: YAMLStar
+
+  # Heading for the browser page's help dialog.
+  guide-title: YAMLStar CLI
+
+  # Name used to connect the browser page to the application's WASM bridge.
+  bridge: yamlstar
+
+  # Browser editor syntax mode and suffix for temporary editor files.
+  language: yaml
+
+  # Source repository link used by the application title.
+  repository-url: https://github.com/yaml/yamlstar
+
+  # Ctrl-key letters left to the browser or operating system.
+  reserved-keys: [c, n, q, v]
+
+  # Ctrl-key letters explicitly routed to the TUI by the browser frontend.
+  control-keys: [g, h, l, o, p, s, x]
+
+  # Ctrl-key letters whose help lines are omitted in the browser TUI.
+  hidden-help-keys: [c, n, q, t, v, z]
+
+  # Additional help text appended to the in-terminal Help pane in the browser.
+  help: Use the toolbar to change layout or open the editor.
+
+# How the application names and interprets its per-output settings section.
+settings:
+  # Name of the settings mapping in saved outputs and pane requests.
+  section: plugins
+
+  # Alternate name accepted when reading a session.
+  section-alias: plugin
+
+  # Key for settings-file imports inside the section.
+  import-key: import
+
+  # Key for marking an entry in the section as disabled.
+  disable-key: disable
+
+  # Ordered controls for each entry in the configured settings section.
+  # id is the stored setting key and default labels the inherited value.
+  # choices lists selectable values. Choosing default removes the override.
+  # With no choices, the control opens an editor. An omitted kind uses text.
+  controls:
+    # Tab indentation settings for reading and writing YAML.
+    tab-indent:
+    - id: mode
+      default: auto
+      choices: [default, auto, tabs]
+    - id: load
+      # Check these rules in order before using default. A rule matches when
+      # the sibling field is explicitly set to equals, and returns value.
+      default-when:
+      - {field: mode, equals: tabs, value: tabs}
+      default: auto
+      choices: [default, auto, spaces, tabs]
+    - id: dump
+      default: tabs
+      choices: [default, spaces, tabs]
+    - id: auto
+      # Show this control only when load is effectively auto.
+      when: {load: auto}
+      default: document
+      choices: [default, document, stream]
+
+    # Enable or disable alias data and select its sources.
+    # Boolean controls store true and false as YAML booleans.
+    alias-data:
+    - id: disable
+      kind: boolean
+      default: 'false'
+      choices: [default, 'true', 'false']
+    - id: stream
+      default: 'true'
+      default-when:
+      - {field: path, equals: 'true', value: 'true'}
+      # other-than matches if any explicit key falls outside this list.
+      - {other-than: [stream, disable, name, version], value: 'false'}
+      kind: boolean
+      choices: [default, 'true', 'false']
+    - id: path
+      kind: boolean
+      default: 'false'
+      choices: [default, 'true', 'false']
+    - id: env
+      kind: boolean
+      default: 'false'
+      choices: [default, 'true', 'false']
+    - id: file
+    # A document control edits structured YAML for this field.
+    - {id: data, kind: document}
+
+  # Available implementations for the settings section.
+  # api is the section entry, name is the implementation, and default
+  # marks the implementation inherited by that entry.
+  choices:
+  - {api: yaml-parser, name: go-yaml, default: true}
+  - {api: yaml-parser, name: reference}
+  - {api: yaml-parser, name: json-comments}
+  - {api: yaml-emitter, name: go-yaml, default: true}
+  - {api: yaml-emitter, name: reference}
+  - {api: alias-data, name: alias-data, default: true}
+  - {api: tab-indent, name: tab-indent, default: true}
+
+# Persistence and layout of saved session files.
+session:
+  # Default terminal session file, relative to the working directory.
+  file: .yamlstar-tui.yaml
+
+# Ordered buttons rendered by the browser toolbar.
+# label is the accessible name and tooltip. key is the Ctrl-key letter sent
+# to the TUI. icon selects a browser icon. input-only limits visibility to
+# the input pane's editing context.
+toolbar:
+- {label: Options, key: o, icon: options}
+- {label: Next layout, key: n, icon: layout}
+- {label: Edit, key: v, icon: edit}
+- {label: Maximize, key: x, icon: maximize}
+- {label: Show CLI command, key: s, icon: command}

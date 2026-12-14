@@ -12,7 +12,7 @@ self.onmessage = async ({data}) => {
     const input = new File(new TextEncoder().encode(data.input));
     const stdout = new File([]);
     const stderr = new File([]);
-    const args = ['yaml', '--no-install', ...JSON.parse(data.args), '-'];
+    const args = ['yaml', ...JSON.parse(data.request).args];
     const env = ['HOME=/home/yaml', 'PATH=/usr/bin', 'USER=yaml', 'TMPDIR=/tmp', 'EDITOR=vim'];
     const wasi = new WASI(args, env, [input, stdout, stderr].map(f => new OpenFile(f)));
     const instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi.wasiImport});

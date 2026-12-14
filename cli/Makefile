@@ -254,16 +254,30 @@ _prepare-gloat:
 	  $(if $(YAML-PARSER-DIR),YAML-PARSER-DIR=$(YAML-PARSER-DIR))
 
 TUI-PACKAGE := cache/tui/$(CLI-GLOAT-NAME)/goyamlparser
+# A multi-repo checkout can develop CLImit and its consumers together.
+CLIMIT-LOCAL-DIR ?= $(patsubst %/go.mod,%,$(firstword $(wildcard \
+  $(ROOT)/repos/climit/go.mod \
+  $(if $(filter repos,$(notdir $(abspath $(ROOT)/..))),$(ROOT)/../climit/go.mod))))
 TUI-DEPS := ../gljdeps.edn
 ifeq ($(filter wasip1/%,$(GLOAT_PLATFORM)),)
 ifeq ($(RT),glj)
 TUI-DEPS := cache/tui/gljdeps.edn
-TUI-VERSION := $(word 2,$(shell $(PERL) -ne 'print if /^\s*github\.com\/climit-cc\/climit /' tui/go.mod))
-$(TUI-DEPS): ../gljdeps.edn tui/go.mod $(PERL)
+ifneq ($(CLIMIT-LOCAL-DIR),)
+TUI-GO-REPLACE := github.com/climit-cc/climit => "$(abspath $(CLIMIT-LOCAL-DIR))"
+endif
+$(TUI-DEPS): ../gljdeps.edn tui/go.mod Makefile $(PERL)
 	mkdir -p $(@D)
-	$(PERL) -0777 -pe 's/(:deps\s*\{)/$$1github.com:climit-cc:climit {:mvn\/version "$(TUI-VERSION)"}\n  /' $< > $@
+	version=$$($(PERL) -ne 'print $$1 if /^\s*(?:require\s+)?github\.com\/climit-cc\/climit\s+(\S+)/' tui/go.mod); \
+	test -n "$$version" || { echo 'Missing CLImit version in tui/go.mod' >&2; exit 1; }; \
+	CLIMIT_VERSION="$$version" $(PERL) -0777 -pe \
+	  's/(:deps\s*\{)/$$1github.com:climit-cc:climit {:mvn\/version "$$ENV{CLIMIT_VERSION}"}\n  /' \
+	  $< > $@.tmp
+	mv $@.tmp $@
 endif
 endif
+CLI-GO-REPLACE := $(strip $(PARSER-GO-REPLACE) \
+  $(if $(TUI-GO-REPLACE),$(if $(strip $(PARSER-GO-REPLACE)),\nreplace )$(TUI-GO-REPLACE)))
+CLI-GLOAT-REPLACE-ENV := $(if $(CLI-GO-REPLACE),GLOAT_GO_REPLACE=$$'$(CLI-GO-REPLACE)')
 
 $(CLI-BIN-GLOAT): _prepare-gloat _prepare-gloat-bin \
   $(GLOAT-RUN-DEPS) \
@@ -287,18 +301,18 @@ $(CLI-BIN-GLOAT): _prepare-gloat _prepare-gloat-bin \
   $(GLOAT-CORE)/api.clj \
   $(GLOAT-CLI-OPTIONS-SRC) \
   $(GLOAT-CORE)/contract.clj \
-  tui/definition.yaml $(wildcard tui/*.go) $(TUI-DEPS) \
+  tui/climit.yaml $(wildcard tui/*.go) $(TUI-DEPS) \
   gloat/src/yamlstar/cli.clj
 	mkdir -p $(TUI-PACKAGE)
 	cp -R ../internal/goyamlparser/. $(TUI-PACKAGE)/
 	cp tui/start_wasip1.go $(TUI-PACKAGE)/
-	$(if $(filter cache/tui/gljdeps.edn,$(TUI-DEPS)),cp tui/profile.go tui/start.go tui/definition.yaml $(TUI-PACKAGE)/)
+	$(if $(filter cache/tui/gljdeps.edn,$(TUI-DEPS)),cp tui/profile.go tui/start.go tui/climit.yaml $(TUI-PACKAGE)/)
 	mkdir -p $(dir $@)
 	</dev/null env -u GOROOT $(GLOAT-GO-ENV) $(GLOAT-GLOJURE-ENV) \
 	  GLOAT_MODULE=github.com/yaml/yamlstar \
 	  GLOAT_GO=$(GO) \
 	  GLOAT_GLJDEPS=$(abspath $(TUI-DEPS)) \
-	  $(GLOAT-PARSER-ENV) \
+	  $(CLI-GLOAT-REPLACE-ENV) \
 	  GLOAT_EXTRA_GO_DIR=$(abspath $(TUI-PACKAGE)) \
 	  GLOAT_ENGINE=$(GLOAT-ENGINE) \
 	  $(if $(LET_GO_SRC),LET_GO_SRC=$(abspath $(LET_GO_SRC))) \
@@ -365,4 +379,13 @@ endif
 
 web-tui: $(GO) $(NODE)
 	$(MAKE) _build-gloat GLOAT_PLATFORM=wasip1/wasm CLI-GLOAT-NAME=yaml.wasm
-	cd tui && CGO_ENABLED=0 $(NODE) web/build.mjs
+	set -e; workspace=$${CLIMIT_GOWORK:-off}; \
+	if [ "$$workspace" = off ] && [ -n "$(CLIMIT-LOCAL-DIR)" ]; then \
+	  workspace="$(abspath cache/tui/climit.go.work)"; \
+	  mkdir -p cache/tui; \
+	  printf 'go 1.26.0\n\nuse (\n  "%s"\n  "%s"\n)\n' \
+	    "$(abspath tui)" "$(abspath $(CLIMIT-LOCAL-DIR))" > "$$workspace.tmp"; \
+	  mv "$$workspace.tmp" "$$workspace"; \
+	fi; \
+	cd tui && CGO_ENABLED=0 GOWORK="$$workspace" \
+	  npm_config_cache="$(LOCAL-CACHE)/npm" $(NODE) web/build.mjs

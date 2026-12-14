@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/charmbracelet/x/term"
+	"github.com/climit-cc/climit"
 	"github.com/climit-cc/climit/profile"
 )
 
@@ -21,27 +22,11 @@ func StartTUI(file, value string, literal bool) string {
 	if !term.IsTerminal(os.Stdout.Fd()) {
 		return "yaml --tui requires a terminal for output"
 	}
+	input := climit.StartInput{File: file}
 	if literal {
-		f, err := os.CreateTemp("", "yamlstar-input-*")
-		if err != nil {
-			return err.Error()
-		}
-		file = f.Name()
-		defer os.Remove(file)
-		_, err = f.WriteString(value)
-		closeErr := f.Close()
-		if err != nil {
-			return err.Error()
-		}
-		if closeErr != nil {
-			return closeErr.Error()
-		}
+		input = climit.StartInput{Literal: &value}
 	}
-	var args []string
-	if file != "" {
-		args = []string{"--", file}
-	}
-	if err := p.Start(args, profile.Options{ShareBaseURL: "https://yamlstar.org/yaml/"}); err != nil {
+	if err := p.Start(nil, profile.Options{Input: input}); err != nil {
 		return err.Error()
 	}
 	return ""
