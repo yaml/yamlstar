@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YAMLStar CLI</title>
+  <link rel="stylesheet" href="./app.css?v=e9db9cb2f75199a34798">
+  <link rel="stylesheet" href="./style.css?v=e9db9cb2f75199a34798">
+</head>
+<body>
+  <header>
+    <nav aria-label="CLI actions">
+      <div id="actions" class="nav-group"></div>
+    </nav>
+    <span id="status" role="status">Loading CLI...</span>
+  </header>
+  <main id="terminal" aria-label="YAMLStar"></main>
+  <a id="repository-link" target="_blank" rel="noopener noreferrer"
+    aria-label="yaml repository" title="Open yaml repository" hidden>yaml</a>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="help-heading">
+      <h2 id="help-title">YAMLStar CLI</h2>
+      <button id="help-close" autofocus>Close</button>
+    </div>
+    <div class="help-content" tabindex="0" aria-label="CLI guide contents">
+<p>Edit YAML in INPUT. Choose a representation or debug stage for each output. Open its Options to select documents and plugins. Processing runs locally in a browser worker.</p>
+    </div>
+  </dialog>
+  <dialog id="editor-dialog">
+    <div class="editor-heading">
+      <h2 id="editor-title">Editor</h2>
+      <select id="editor-mode" aria-label="Editor mode">
+        <option value="normal">Normal</option>
+        <option value="vim">Vim</option>
+      </select>
+      <button id="editor-tab" type="button">Tab</button>
+      <div class="editor-actions"><button id="apply">Save</button><button id="cancel">Cancel</button></div>
+    </div>
+    <div id="editor"></div>
+    <p id="editor-error" role="alert"></p>
+  </dialog>
+  <dialog id="file-dialog">
+    <h2 id="file-title">Settings file</h2>
+    <p id="file-hint"></p>
+    <input id="file-input" type="file" accept=".yaml,.yml,.txt">
+    <footer><button id="file-new">New file</button><button id="file-cancel">Cancel</button></footer>
+    <p id="file-error" role="alert"></p>
+  </dialog>
+  <script>
+    window.addEventListener('error', event => {
+      const status = document.getElementById('status');
+      if (status) status.textContent = 'Unable to start CLI: ' +
+        (event.message || 'a required asset failed to load. Please reload.');
+    }, true);
+    window.addEventListener('unhandledrejection', event => {
+      const status = document.getElementById('status');
+      if (status) status.textContent = 'Unable to start CLI: ' + String(event.reason);
+    });
+  </script>
+  <script src="./wasm_exec.js?v=e9db9cb2f75199a34798"></script>
+  <script type="module" src="./app.js?v=e9db9cb2f75199a34798"></script>
+</body>
+</html>
