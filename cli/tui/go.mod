@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/charmbracelet/x/term v0.2.2
-	github.com/climit-cc/climit v0.1.0
+	github.com/climit-cc/climit v0.2.0
 )
 
 require (
