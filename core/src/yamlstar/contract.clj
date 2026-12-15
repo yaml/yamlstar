@@ -6,7 +6,8 @@
             [yamlstar.emitter :as emitter]
             [yamlstar.parser :as parser]
             [yamlstar.resolver :as resolver]
-            [yamlstar.serializer :as serializer]))
+            [yamlstar.serializer :as serializer]
+            [yamlstar.token-replay :as token-replay]))
 
 (def stages {:token 1 :event 2 :node 3 :yaml 4})
 
@@ -36,7 +37,13 @@
        (= end (field (last value) discriminator))))
 
 (defn token-contract? [value]
-  (contract-stream? value "token" "STREAM-START" "STREAM-END"))
+  (or (token-replay/token-input? value)
+      (contract-stream? value "token" "STREAM-START" "STREAM-END")))
+
+(defn token-events [value]
+  (when-not (token-replay/token-input? value)
+    (throw (ex-info "token input requires YAMLStar canonical aliases" {})))
+  (token-replay/events value))
 
 (defn event-contract? [value]
   (contract-stream? value "event" "STREAM-START" "STREAM-END"))
@@ -90,14 +97,14 @@
   (when style
     (str/lower-case (name style))))
 
+(def ^:private document-boundaries #{"document_start" "document_end"})
+
 (defn internal-event->contract [event]
   (let [type (:event event)
-        style (:style event)
-        implicit (not (:explicit event))]
+        style (:style event)]
     (cond-> (array-map "event" (str/upper-case (str/replace type "_" "-")))
       (= type "stream_start") (assoc "encoding" "UTF-8")
-      (= type "document_start") (assoc "implicit" implicit)
-      (= type "document_end") (assoc "implicit" implicit)
+      (and (:explicit event) (document-boundaries type)) (assoc "explicit" true)
       (:version event) (assoc "version" (:version event))
       (:value event) (assoc "value" (:value event))
       style (assoc "style" (title-style style))
@@ -106,10 +113,6 @@
       (:tag event) (assoc "tag" (:tag event))
       (:anchor event) (assoc "anchor" (:anchor event))
       (= type "alias") (assoc "anchor" (:name event))
-      (contains? #{"mapping_start" "sequence_start" "scalar"} type)
-      (assoc "implicit" (nil? (:tag event)))
-      (= type "scalar")
-      (assoc "quoted-implicit" (contains? #{"single" "double"} style))
       (:head event) (assoc "head" (:head event))
       (:line event) (assoc "line" (:line event))
       (:foot event) (assoc "foot" (:foot event))
@@ -122,15 +125,15 @@
 
 (defn contract-event->internal [event]
   (let [type (-> (field event "event") str/lower-case (str/replace "-" "_"))
-        style (lower-style (field event "style"))
-        implicit (if (has-field? event "implicit")
-                   (boolean (field event "implicit"))
-                   true)]
+        style (lower-style (field event "style"))]
     (when-not (contains? event-types type)
       (throw (ex-info (str "unknown event '" (field event "event") "'") {})))
     (cond-> {:event type}
-      (contains? #{"document_start" "document_end"} type)
-      (assoc :explicit (not implicit))
+      (document-boundaries type)
+      (assoc :explicit (if (has-field? event "explicit")
+                         (boolean (field event "explicit"))
+                         (and (has-field? event "implicit")
+                              (not (field event "implicit")))))
       (field event "version") (assoc :version (field event "version"))
       (has-field? event "value") (assoc :value (str (field event "value")))
       (and style (not= style "flow")) (assoc :style style)
@@ -349,3 +352,87 @@
   (when (< (stages to) (stages from))
     (throw (ex-info (str "cannot convert " (name from)
                          " input backward to " (name to) " output") {}))))
+
+(defn reference-token-mode [opts]
+  (some #(when (% opts) %) [:lex :LEX :sig :sig-long :signature :TOKEN :token]))
+
+(def ^:private yaml-escaped-chars
+  #"[\x{00}-\x{1f}\x{7f}-\x{9f}\x{2028}\x{2029}\x{fffe}\x{ffff}]")
+
+(defn- inline-yaml-string [quote-string text]
+  (cond
+    (re-find yaml-escaped-chars text)
+    (str/replace (quote-string text) yaml-escaped-chars
+                 #(format "\\u%04X" (int (first %))))
+
+    (and (re-matches #"[\p{L}_][\p{L}\p{N}_-]*( +[\p{L}\p{N}_-]+)*" text)
+         (not (#{"null" "true" "false" "y" "n" "yes" "no" "on" "off"}
+               (str/lower-case text))))
+    text
+
+    :else (str "'" (str/replace text "'" "''") "'")))
+
+(defn format-events [events encode-json]
+  (if (seq events)
+    (apply str
+           (for [event (event-contract events)]
+             (str "- {"
+                  (str/join ", "
+                            (for [[key value] event]
+                              (str key ": "
+                                   (if (string? value)
+                                     (inline-yaml-string encode-json value)
+                                     (encode-json value)))))
+                  "}\n")))
+    "[]\n"))
+
+(defn- lexical-record [quote-string positioned? {:keys [alias start end text]}]
+  (let [payload? (and text
+                      (not (str/starts-with? alias "^"))
+                      (not (#{"=BOM" "=HEAD" "=FOOT"} alias)))]
+    (str "- [" alias
+         (when positioned?
+           (str ", " start (when text (str ", " end))))
+         (when payload?
+           ;; A, C, D, or F rules out binary and scientific numbers.
+           (str ", " (if (re-matches #"[0-9][0-9A-Fa-f]*[AC-DFac-df][0-9A-Fa-f]*" text)
+                       text
+                       (inline-yaml-string quote-string text))))
+         "]")))
+
+(defn- token-signature [tokens]
+  (apply str (map :code tokens)))
+
+(defn reference-token-output [mode tokens error quote-string]
+  (let [signature? (#{:sig :sig-long :signature} mode)]
+    {:error error
+     :output
+     (cond
+       (and signature? error) nil
+
+       (= mode :signature)
+       (let [short (token-signature (filter :text tokens))
+             long (token-signature tokens)]
+         (str "short: |-"
+              (when (seq short) (str "\n  " short))
+              "\n\nlong: |-"
+              (when (seq long) (str "\n  " long))))
+
+       signature?
+       (token-signature (if (= mode :sig) (filter :text tokens) tokens))
+
+       (empty? tokens) "[]"
+
+       (#{:lex :LEX} mode)
+       (str/join "\n"
+                 (map (partial lexical-record quote-string (= mode :LEX)) tokens))
+
+       :else
+       (str/join "\n"
+         (map (fn [{:keys [alias text pos]}]
+                (str "- {token: " (inline-yaml-string quote-string alias)
+                     (when (and text (not (#{"=HEAD" "=FOOT"} alias)))
+                       (str ", value: " (inline-yaml-string quote-string text)))
+                     (when (= mode :TOKEN) (str ", pos: '" pos "'"))
+                     "}"))
+              tokens)))}))

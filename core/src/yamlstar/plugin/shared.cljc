@@ -56,6 +56,19 @@
                 {:api api :name name :status status
                  :response output})))))
 
+(defn reference-scanner
+  "Load the reference scanner and return its operation dispatcher."
+  [manifest-fn transform-fn install?]
+  (let [api "yaml-parser"
+        name "reference"
+        artifact "parser-reference"]
+    (-> (manifest-fn api artifact install?)
+        (read-edn "manifest")
+        (validate-manifest api name "token-source"))
+    (fn [operation input]
+      (-> (invoke transform-fn api artifact name input operation)
+          (read-edn "reference scanner result")))))
+
 (defn make-loader
   "Create a native plugin loader from shared host functions."
   [manifest-fn transform-fn]

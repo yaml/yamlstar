@@ -51,6 +51,15 @@
    [nil "--eval YAML" "Evaluate YAML string"]
    ["-e" "--event" "Event output"]
    ["-E" "--EVENT" "Event output with metadata"]
+   [nil "--lex" "Lossless reference lexer records"]
+   [nil "--LEX" "Lossless reference lexer records with offsets"]
+   [nil "--sig" "Source-consuming token signature"]
+   [nil "--sig-long" "Token signature with structural markers"]
+   [nil "--signature" "Short and long token signatures as YAML"]
+   ["-t" "--token" "Reference scanner tokens"]
+   ["-T" "--TOKEN" "Reference scanner tokens with line positions"]
+   [nil "--token-productions" "Reference scanner production chart"]
+   [nil "--token-batch" "Read a JSON array of YAML inputs and write scan results"]
    ["-n" "--node" "Node representation output"]
    ["-N" "--NODE" "Detailed node output"]
    ["-j" "--json" "Output compact JSON"]
@@ -229,17 +238,44 @@ Options:")
 
 ;;; Main logic
 
+(defn token-function [name]
+  (try
+    (requiring-resolve name)
+    (catch java.io.FileNotFoundException _
+      (throw (ex-info "Build yaml with YAML-PARSER-DIR for token output" {})))))
+
+(defn token-output? [opts]
+  (or (contract/reference-token-mode opts) (:token-batch opts)
+      (:token-productions opts)))
+
+(defn- contract-json [value]
+  (json/write-str value :escape-unicode false))
+
+(defn scan-tokens [input opts]
+  (when (or (:first opts) (:last opts)
+            (and (:from opts) (not= "yaml" (:from opts))))
+    (throw (ex-info "Token output expects a complete YAML stream" {})))
+  (cond
+    (:token-productions opts)
+    {:output (yaml/dump ((token-function 'yaml-parser.tokens/production-chart)))}
+
+    (:token-batch opts)
+    (let [inputs (json/read-str input)]
+      (when-not (and (vector? inputs) (every? string? inputs))
+        (throw (ex-info "--token-batch expects a JSON array of strings" {})))
+      {:output (json/write-str (mapv #(dissoc ((token-function 'yaml-parser.tokens/scan) %) :events) inputs))})
+
+    :else
+    (let [{:keys [lex error]} ((token-function 'yaml-parser.tokens/scan) input true)]
+      (contract/reference-token-output (contract/reference-token-mode opts)
+                                       lex error contract-json))))
+
 (defn output-stage [opts]
   (cond
     (or (:event opts) (:EVENT opts)) :event
     (or (:node opts) (:NODE opts)) :node
     (or (:yaml opts) (:YAML opts)) :yaml
     :else :json))
-
-(defn token-follow-up []
-  (throw (ex-info
-          (str "token chaining is not supported by YAMLStar yet; "
-               "parser token support is the explicit follow-up") {})))
 
 (defn format-contract [value]
   (yaml/dump value))
@@ -249,8 +285,6 @@ Options:")
         (contract/read-contract input (:from opts) runtime-opts)
         target (output-stage opts)
         selection (document-selection opts)]
-    (when (= stage :token)
-      (token-follow-up))
     (when (and (not= target :json) (not= stage :yaml))
       (contract/check-forward! stage target))
     (case stage
@@ -258,7 +292,7 @@ Options:")
       (let [events (contract/select-events
                     (contract/yaml-events source runtime-opts) selection)]
         (case target
-          :event (format-contract (contract/event-contract events))
+          :event (contract/format-events events contract-json)
           :node (format-contract
                  (contract/node-contract
                   (contract/events-nodes events) (:NODE opts)))
@@ -267,11 +301,13 @@ Options:")
           :json (format-json-output
                  (contract/yaml-value source selection runtime-opts) opts)))
 
-      :event
-      (let [events (contract/select-events
-                    (contract/contract-events value) selection)]
+      (:token :event)
+      (let [events (if (= stage :token)
+                     (contract/token-events value)
+                     (contract/contract-events value))
+            events (contract/select-events events selection)]
         (case target
-          :event (format-contract (contract/event-contract events))
+          :event (contract/format-events events contract-json)
           :node (format-contract
                  (contract/node-contract (contract/events-nodes events)
                                          (:NODE opts)))
@@ -288,9 +324,15 @@ Options:")
 
 (defn do-load [yaml-str opts runtime-opts]
   (try
-    (let [output (convert-input yaml-str opts runtime-opts)]
-      (write-output output opts)
-      0)
+    (if (token-output? opts)
+      (let [{:keys [output error]} (scan-tokens yaml-str opts)]
+        (when (some? output) (write-output output opts))
+        (if error
+          (do (binding [*out* *err*] (println "Error:" error)) 1)
+          0))
+      (do
+        (write-output (convert-input yaml-str opts runtime-opts) opts)
+        0))
     (catch Exception e
       (binding [*out* *err*]
         (println "Error:" (.getMessage e))
@@ -326,7 +368,7 @@ Options:")
       :else
       (try
         (let [runtime-opts (runtime/runtime-options options)
-              yaml-str (read-input options arguments)
+              yaml-str (when-not (:token-productions options) (read-input options arguments))
               selection (document-selection options)]
           (cond
             ;; Debug all stages

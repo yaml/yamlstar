@@ -80,7 +80,7 @@ CORE-SRCS := \
 
 # Gloat compiles Clojure sources directly, so use the sources shipped in the
 # exact yaml-parser artifact consumed by the JVM build.
-YAML-PARSER-VERSION := 0.2.6
+YAML-PARSER-VERSION := 0.2.7
 YAML-PARSER-JAR := cache/yaml-parser-$(YAML-PARSER-VERSION).jar
 YAML-PARSER-URL := https://repo.clojars.org/org/yamlstar/yaml-parser/$(YAML-PARSER-VERSION)/yaml-parser-$(YAML-PARSER-VERSION).jar
 GO-YAML-REF ?= 14f6a7261be3104f473c4ca93e3abf304c29a740
@@ -272,6 +272,7 @@ GLOAT-SRCS := \
 
 prepare-gloat: $(GLOAT-LINKS) prepare-go-yaml-parser patch-gloat-go-yaml
 ifdef YAML-PARSER-DIR
+	mkdir -p $(GLOAT-LINK-DIR)/yaml_parser
 	ln -sf $(YAML-PARSER-SRC-DIR)/yaml_parser/prelude.cljc $(GLOAT-LINK-DIR)/yaml_parser/prelude.clj
 	ln -sf $(YAML-PARSER-SRC-DIR)/yaml_parser/parser.cljc $(GLOAT-LINK-DIR)/yaml_parser/parser.clj
 	ln -sf $(YAML-PARSER-SRC-DIR)/yaml_parser/receiver.cljc $(GLOAT-LINK-DIR)/yaml_parser/receiver.clj

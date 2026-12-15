@@ -12,6 +12,8 @@ github.com/gloathub/ys-v0-glj v0.1.8 h1:RWEPm+43VRoXEM9MPXr6FenvluktlFB64kaBO9gm
 github.com/gloathub/ys-v0-glj v0.1.8/go.mod h1:xeuT1gS51OzebWjXh55q9Nq7/mxzvpdMvtq/NylIyeU=
 github.com/glojurelang/glojure v0.7.24 h1:HNa4PRG6zTokEQFi0hBAZfrJgrAZkQhOXHJjDk954Qk=
 github.com/glojurelang/glojure v0.7.24/go.mod h1:ZYtJSMN1AB1hkDRS7zerNzDWVufuCGxKsHrQkn5l1Mc=
+github.com/glojurelang/glojure v0.7.27 h1:goBH7e5v4fuexbEZiqP6PbG6u3x27elHtPNvJNjifg4=
+github.com/glojurelang/glojure v0.7.27/go.mod h1:OJXte1HYUfd2Q1jNaeGDThoseEDFKBJWlHViKgb6m8s=
 github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
 github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
 github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0SNc=
@@ -26,6 +28,8 @@ github.com/yamlstar/yamlstar-plugin-parser-json-comments v0.1.1 h1:xD1PkeLEpFohY
 github.com/yamlstar/yamlstar-plugin-parser-json-comments v0.1.1/go.mod h1:qQoSc8nKJfSsgeWYzy9lQgCq6ndyzsNt2g/A6v3KQHY=
 github.com/yamlstar/yamlstar-plugin-parser-reference v0.2.6 h1:GVwbB6hfBBhWO+B3SnpgMcKCjWg403YIyvt2uixVJDc=
 github.com/yamlstar/yamlstar-plugin-parser-reference v0.2.6/go.mod h1:AnXnD4osRe+XRqgTdokntFPkOzPZTiTWkk+jkh1f8+w=
+github.com/yamlstar/yamlstar-plugin-parser-reference v0.2.7 h1:A/+JuSfycav2y6Xr4AEMers5xfx9wB+kILyHw21DV64=
+github.com/yamlstar/yamlstar-plugin-parser-reference v0.2.7/go.mod h1:oDj3Nl8QJCtwoNxXpbkYPlGlfpttJg3ZUd9TYW0q8Yo=
 go4.org/intern v0.0.0-20220617035311-6925f38cc365 h1:t9hFvR102YlOqU0fQn1wgwhNvSbHGBbbJxX9JKfU3l0=
 go4.org/intern v0.0.0-20220617035311-6925f38cc365/go.mod h1:WXRv3p7T6gzt0CcJm43AAKdKVZmcQbwwC7EwquU5BZU=
 go4.org/unsafe/assume-no-moving-gc v0.0.0-20220617031537-928513b29760/go.mod h1:FftLjUGFEDu5k8lt0ddY+HcrH/qU/0qk+H8j9/nTl3E=

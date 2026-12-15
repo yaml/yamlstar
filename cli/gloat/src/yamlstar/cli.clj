@@ -26,6 +26,15 @@ Options:
       --tui          Open the interactive YAML explorer
   -e, --event        Event output
   -E, --EVENT        Event output with metadata
+      --lex          Lossless reference lexer records
+      --LEX          Lossless reference lexer records with offsets
+      --sig          Source-consuming token signature
+      --sig-long     Token signature with structural markers
+      --signature    Short and long token signatures as YAML
+  -t, --token        Reference scanner tokens
+  -T, --TOKEN        Reference scanner tokens with line positions
+      --token-productions  Reference scanner production chart
+      --token-batch        Scan a JSON array of YAML inputs
   -n, --node         Node representation output
   -N, --NODE         Detailed node output
   -j, --json         Output compact JSON
@@ -74,6 +83,15 @@ Options:
    [nil "--tui"]
    ["-e" "--event"]
    ["-E" "--EVENT"]
+   [nil "--lex"]
+   [nil "--LEX"]
+   [nil "--sig"]
+   [nil "--sig-long"]
+   [nil "--signature"]
+   ["-t" "--token"]
+   ["-T" "--TOKEN"]
+   [nil "--token-productions"]
+   [nil "--token-batch"]
    ["-n" "--node"]
    ["-N" "--NODE"]
    ["-j" "--json"]
@@ -277,7 +295,41 @@ Options:
          (throw error))
        :lg
        (spit (:output opts) output))
-    (println output)))
+    (if (str/ends-with? output "\n")
+      (do (print output) (flush))
+      (println output))))
+
+(defn token-output? [opts]
+  (or (contract/reference-token-mode opts) (:token-batch opts)
+      (:token-productions opts)))
+
+(defn- reference-scan [input lexical?]
+  (let [[result error]
+        (github.com:yaml:yamlstar:internal:goyamlparser.ScanReference
+         (or input "") lexical?)]
+    (if error (throw error) result)))
+
+(defn scan-tokens [input opts]
+  (when (or (:first opts) (:last opts)
+            (and (:from opts) (not= "yaml" (:from opts))))
+    (throw (ex-info "Token output expects a complete YAML stream" {})))
+  (cond
+    (:token-productions opts)
+    (let [[chart error]
+          (github.com:yaml:yamlstar:internal:goyamlparser.ReferenceProductionChart)]
+      (if error (throw error) {:output (yaml/dump chart)}))
+
+    (:token-batch opts)
+    (let [inputs (json/load input)]
+      (when-not (and (vector? inputs) (every? string? inputs))
+        (throw (ex-info "--token-batch expects a JSON array of strings" {})))
+      {:output (json/dump
+                (mapv #(dissoc (reference-scan % false) :events) inputs))})
+
+    :else
+    (let [{:keys [lex error]} (reference-scan input true)]
+      (contract/reference-token-output (contract/reference-token-mode opts)
+                                       lex error json/dump))))
 
 (defn output-stage [opts]
   (cond
@@ -286,17 +338,11 @@ Options:
     (or (:yaml opts) (:YAML opts)) :yaml
     :else :json))
 
-(defn token-follow-up []
-  (throw (ex-info
-          (str "token chaining is not supported by YAMLStar yet; "
-               "parser token support is the explicit follow-up") {})))
-
 (defn convert-input [input opts runtime-opts]
   (let [{:keys [stage value source]}
         (contract/read-contract input (:from opts) runtime-opts)
         target (output-stage opts)
         selection (document-selection opts)]
-    (when (= stage :token) (token-follow-up))
     (when (and (not= target :json) (not= stage :yaml))
       (contract/check-forward! stage target))
     (case stage
@@ -304,7 +350,7 @@ Options:
       (let [events (contract/select-events
                     (contract/yaml-events source runtime-opts) selection)]
         (case target
-          :event (yaml/dump (contract/event-contract events))
+          :event (contract/format-events events json/dump)
           :node (yaml/dump (contract/node-contract
                             (contract/events-nodes events) (:NODE opts)))
           :yaml (contract/yaml-output source (:YAML opts) selection
@@ -312,11 +358,13 @@ Options:
           :json (format-json-output
                  (contract/yaml-value source selection runtime-opts) opts)))
 
-      :event
-      (let [events (contract/select-events
-                    (contract/contract-events value) selection)]
+      (:token :event)
+      (let [events (if (= stage :token)
+                     (contract/token-events value)
+                     (contract/contract-events value))
+            events (contract/select-events events selection)]
         (case target
-          :event (yaml/dump (contract/event-contract events))
+          :event (contract/format-events events json/dump)
           :node (yaml/dump (contract/node-contract
                             (contract/events-nodes events) (:NODE opts)))
           :yaml (contract/events-yaml events runtime-opts)
@@ -331,7 +379,13 @@ Options:
           :json (throw (ex-info "JSON output is only supported for YAML text input" {})))))))
 
 (defn run [opts runtime-opts]
-  (write-output (convert-input (read-input opts) opts runtime-opts) opts))
+  (if (token-output? opts)
+    (let [{:keys [output error]}
+          (scan-tokens (when-not (:token-productions opts) (read-input opts)) opts)]
+      (when (some? output)
+        (write-output (if (:output opts) (str output "\n") output) opts))
+      (when error (die error)))
+    (write-output (convert-input (read-input opts) opts runtime-opts) opts)))
 
 (defn default-library-path []
   #?(:glj

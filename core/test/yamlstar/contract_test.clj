@@ -30,6 +30,30 @@
     (is (= sample (contract/events-yaml imported-events)))
     (is (= sample (contract/nodes-yaml imported-nodes)))))
 
+(deftest event-contract-marks-explicit-document-boundaries
+  (let [source "a: [true, \"true\", !!str \"true\"]\n...\n--- b\n"
+        events (contract/event-contract (contract/yaml-events source))
+        boundaries (filter #(#{"DOCUMENT-START" "DOCUMENT-END"} (get % "event"))
+                           events)]
+    (is (= [{"event" "DOCUMENT-START"}
+            {"event" "DOCUMENT-END", "explicit" true}
+            {"event" "DOCUMENT-START", "explicit" true}
+            {"event" "DOCUMENT-END"}]
+           boundaries))
+    (is (every? #(not-any? (partial contains? %) ["implicit" "quoted-implicit"])
+                events))
+    (is (= [false true true false]
+           (mapv :explicit (contract/contract-events boundaries))))))
+
+(deftest event-contract-reads-legacy-document-boundaries
+  (doseq [type ["DOCUMENT-START" "DOCUMENT-END"]]
+    (is (true? (:explicit (contract/contract-event->internal
+                           {"event" type, "implicit" false}))))
+    (is (false? (:explicit (contract/contract-event->internal
+                            {"event" type, "implicit" true}))))
+    (is (false? (:explicit (contract/contract-event->internal
+                            {"event" type, "implicit" false, "explicit" false}))))))
+
 (deftest compact-nodes-chain
   (let [nodes (contract/events-nodes (contract/yaml-events sample))
         compact (contract/node-contract nodes false)
@@ -96,3 +120,41 @@
                      (contract/yaml-output source false :first))))
     (is (= "second" (yaml/load
                       (contract/yaml-output source true :last))))))
+
+(deftest token-scopes-control-document-boundaries
+  (let [scalar (fn [value] [["+DOC" 0] ["+VAL" 0] ["=TEXT" 0 1 value]
+                            ["-VAL" 1] ["-DOC" 1]])
+        events (fn [documents]
+                 (contract/token-events
+                  (vec (concat [["+STR" 0]] (mapcat scalar documents) [["-STR" 1]]))))]
+    (is (= ["ab"] (mapv :value (contract/events-nodes (events ["ab"])))))
+    (is (= ["a" "b"] (mapv :value (contract/events-nodes (events ["a" "b"])))))))
+
+(deftest token-replay-checks-records
+  (doseq [[records error]
+          [[[["+STR" 0] ["-DOC" 0] ["-STR" 0]] #"record 2.*expected -STR"]
+           [[["+STR" 0] ["^OOPS" 0] ["-STR" 0]] #"record 2.*unknown token"]
+           [[["+STR" 0] ["=REST" 0 1 "!"] ["-STR" 1]] #"record 2.*unparsed input"]
+           [[["+STR" 0] ["=TEXT" 0 1] ["-STR" 1]] #"record 2.*string payload"]]]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo error
+                          (contract/token-events records)))))
+
+(deftest token-replay-cooks-escapes-and-tags
+  (let [records
+        [["+STR"] ["+DOC"] ["+DIR"] ["^PCT"] ["=TEXT" "TAG"]
+         ["+TAGH"] ["^BANG"] ["=TEXT" "e"] ["^BANG"] ["-TAGH"]
+         ["+TAGX"] ["=TEXT" "tag:example.org,2026:"] ["-TAGX"] ["-DIR"]
+         ["=HEAD"] ["+NODE"] ["+PROP"] ["+TAG"]
+         ["+TAGH"] ["^BANG"] ["=TEXT" "e"] ["^BANG"] ["-TAGH"]
+         ["=TEXT" "caf%C3%A9"] ["-TAG"] ["-PROP"]
+         ["+VAL"] ["^DQUOT"] ["=TEXT" "one"] ["=FOLD" "\n"]
+         ["=WS" "  "] ["+ESC"] ["^BACK"] ["^HEX8"] ["=TEXT" "0001f600"] ["-ESC"]
+         ["^DQUOT"] ["-VAL"] ["-NODE"] ["-DOC"] ["-STR"]]
+        token-maps (mapv (fn [[kind payload]]
+                           (cond-> {"token" kind}
+                             payload (assoc "value" payload)))
+                         records)
+        events (contract/token-events token-maps)]
+    (is (= {:event "scalar" :style "double" :value "one 😀"
+            :tag "tag:example.org,2026:café"}
+           (nth events 2)))))

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export YAMLSTAR_LIBRARY_PATH=
+input='a: [b, 3]  #  C'
+
+# Keep trailing newlines visible to command substitution.
+output=$(printf '%s\n' '{"a": "b"}' | "$@" --no-install -Y && printf '.')
+if [[ $output != $'{"a": "b"}\n.' ]]; then
+  printf 'Unexpected preserved YAML output or line ending: %q\n' "$output" >&2
+  exit 1
+fi
+
+for mode in --token --TOKEN --lex --LEX; do
+  if ! output=$(printf '%s\n' "$input" | "$@" --no-install "$mode" |
+      "$@" --no-install -Y); then
+    printf 'Token round trip failed with %s\n' "$mode" >&2
+    exit 1
+  fi
+  if [[ $output != 'a: [b, 3] #  C' ]]; then
+    printf 'Unexpected %s round-trip output: %s\n' "$mode" "$output" >&2
+    exit 1
+  fi
+done
+
+for mode in --sig --sig-long; do
+  output=$(printf '%s\n' "$input" | "$@" --no-install "$mode")
+  [[ -n $output ]]
+done
+
+output=$(printf 'a: 1\n' |
+  "$@" --no-install --plugin=yaml-parser=reference)
+[[ $output == '{"a":1}' ]]

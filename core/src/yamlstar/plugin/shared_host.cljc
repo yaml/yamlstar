@@ -32,6 +32,9 @@
          (throw error)))
      :clj nil))
 
+(defn reference-scanner [install?]
+  (shared/reference-scanner manifest transform install?))
+
 (defn install!
   "Install the Glojure shared-library plugin loaders."
   []

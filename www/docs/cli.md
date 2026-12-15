@@ -1,7 +1,7 @@
 # YAMLStar CLI
 
-The `yaml` command loads YAML and prints JSON by default. It can also expose
-and consume the same event and node contracts as the go-yaml CLI.
+The `yaml` command loads YAML and prints JSON by default.
+It can also read and write event and node streams.
 
 ## Interactive explorer
 
@@ -63,8 +63,8 @@ go-yaml -e config.yaml | yaml -Y
 yaml -N config.yaml | go-yaml -Y
 ```
 
-The supported direction is YAML text to events to nodes to YAML text. The
-contracts are YAML data, so `yq` transformations can be inserted between
+The supported direction is YAML text to tokens to events to nodes to YAML text.
+The contracts are YAML data, so `yq` transformations can be inserted between
 commands:
 
 ```bash
@@ -73,16 +73,38 @@ yaml -e config.yaml |
   yaml -Y
 ```
 
-Input is detected from its schema. Use `-f event`, `-f node`, or `-f yaml`
-when it is ambiguous. The short stage names `e`, `n`, and `y` are accepted.
-Token input is deliberately unsupported for now: it remains the explicit
-follow-up for `org.yamlstar/yaml-parser`.
+Input is detected from its schema.
+Use `--from token`, `--from event`, `--from node`, or `--from yaml` to select a stage.
+The short stage names `t`, `e`, `n`, and `y` are accepted.
+
+The native CLI includes the YAML reference parser and scanner.
+`--lex`, `--LEX`, `--sig`, `--sig-long`, `--signature`, `--token`, and `--TOKEN`
+work offline.
+`--signature` displays the short and long token signatures as YAML literal block
+scalars.
+Use `--plugin=yaml-parser=reference` to parse YAML with the linked reference parser.
+
+YAMLStar accepts its own `--token`, `--TOKEN`, `--lex`, and `--LEX` output as
+token input.
+`--lex` emits compact records, and `--LEX` includes source offsets.
+Token order and scopes determine the events, so edits do not require updating
+positions.
+Use `--from yaml` to treat token-shaped records as YAML data.
+
+```bash
+printf 'a: b # c\n' | yaml --TOKEN | yaml -Y
+```
 
 Every document in a YAML stream is loaded by default.
 A single document is emitted directly.
 Multiple documents produce a JSON array, a sequence of node representations,
 or a YAML stream, depending on the output format.
 Event output always contains the stream's sequence of events.
+Document-start and document-end events carry `explicit: true` when the source
+contains the corresponding `---` or `...` marker.
+Scalar events include their tag and style when present.
+YAMLStar also reads older events that mark document boundaries with
+`implicit: false`.
 
 For example:
 

@@ -446,6 +446,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Use GitHub Leiningen mirror
       run: |
@@ -492,6 +493,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Use GitHub Leiningen mirror
       run: |
@@ -542,6 +544,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Use GitHub Leiningen mirror
       run: |
@@ -588,6 +591,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Smoke test Python wheel
       run: |
@@ -689,6 +693,7 @@ jobs:
       run: |
         cli/bin/yaml.exe --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml.exe) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml.exe
 
     - name: Smoke test Python wheel
       run: |
@@ -750,6 +755,7 @@ jobs:
       run: |
         cli/bin/yaml.exe --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml.exe) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml.exe
 
   test-wasm-p1:
     name: Test WASI Preview 1 artifact
@@ -782,6 +788,7 @@ jobs:
         wasmtime run "$yaml_wasm" --version
         [[ $(printf 'a: 1\n' |
           wasmtime run "$yaml_wasm") == '{"a":1}' ]]
+        bash util/test-cli-tokens wasmtime run "$yaml_wasm"
 
   test-linux-retry:
     name: Test Linux artifacts (retry)
@@ -821,6 +828,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Use GitHub Leiningen mirror
       run: |
@@ -881,6 +889,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Use GitHub Leiningen mirror
       run: |
@@ -945,6 +954,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Use GitHub Leiningen mirror
       run: |
@@ -1049,6 +1059,7 @@ jobs:
       run: |
         cli/bin/yaml.exe --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml.exe) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml.exe
 
     - name: Smoke test Python wheel
       run: |
@@ -1118,6 +1129,7 @@ jobs:
       run: |
         cli/bin/yaml --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml
 
     - name: Smoke test Python wheel
       run: |
@@ -1201,6 +1213,7 @@ jobs:
           lib="$work/libyamlstar-$VERSION-freebsd-x64"
           "$cli" --version
           test "$(printf 'a: 1\n' | "$cli")" = '{"a":1}'
+          bash util/test-cli-tokens "$cli"
           printf '%s\n' \
             '#include <stdio.h>' \
             '#include <string.h>' \
@@ -1264,6 +1277,7 @@ jobs:
       run: |
         cli/bin/yaml.exe --version
         [[ $(printf 'a: 1\n' | cli/bin/yaml.exe) == '{"a":1}' ]]
+        bash util/test-cli-tokens cli/bin/yaml.exe
 
   test-wasm-p1-retry:
     name: Test WASI Preview 1 artifact (retry)
@@ -1309,6 +1323,7 @@ jobs:
         wasmtime run "$yaml_wasm" --version
         [[ $(printf 'a: 1\n' |
           wasmtime run "$yaml_wasm") == '{"a":1}' ]]
+        bash util/test-cli-tokens wasmtime run "$yaml_wasm"
 
   create-release:
     name: Create GitHub release

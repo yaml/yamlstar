@@ -15,6 +15,16 @@ func ParseReferenceEvents(input string) (any, error) {
 	return referenceEvents(events), nil
 }
 
+// ScanReference returns the scanner result in YAMLStar's persistent data format.
+func ScanReference(input string, lexical bool) (any, error) {
+	return reference.Scan([]byte(input), lexical)
+}
+
+// ReferenceProductionChart returns the reference scanner's production chart.
+func ReferenceProductionChart() (any, error) {
+	return reference.ProductionChart()
+}
+
 func referenceEvents(events []reference.Event) any {
 	items := make([]any, 0, len(events))
 	for _, event := range events {

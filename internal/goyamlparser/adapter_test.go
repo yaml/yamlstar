@@ -36,3 +36,42 @@ func TestColonPrefixedFlowKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestEmitYAMLStarEventComments(t *testing.T) {
+	tests := []struct {
+		name   string
+		events []any
+		want   string
+	}{
+		{
+			name: "inline",
+			events: []any{
+				streamStartEvent, documentStartEvent,
+				lang.NewMap(kwEvent, "mapping_start"),
+				lang.NewMap(kwEvent, "scalar", kwValue, "a"),
+				lang.NewMap(kwEvent, "scalar", kwValue, "b", kwLine, "# c"),
+				mappingEndEvent, documentEndEvent, streamEndEvent,
+			},
+			want: "a: b # c\n",
+		},
+		{
+			name: "comment-only stream",
+			events: []any{
+				streamStartEvent,
+				lang.NewMap(kwEvent, "stream_end", kwFoot, "# comment"),
+			},
+			want: "# comment\n",
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := EmitYAMLStarEvents(lang.NewVector(test.events...), false, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != test.want {
+				t.Fatalf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}

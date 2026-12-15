@@ -134,6 +134,7 @@ GLOAT-GO-YAML-EMITTER-SRC := \
 GLOAT-REFERENCE-SRC := \
   $(GLOAT-CACHE)/plugin/parser/reference.clj
 GLOAT-CLI-OPTIONS-SRC := $(GLOAT-CACHE)/cli_options.clj
+GLOAT-TOKEN-REPLAY-SRC := $(GLOAT-CACHE)/token_replay.clj
 GLOAT-SHARED-PLUGIN-SRC := $(GLOAT-CACHE)/plugin/shared.clj
 GLOAT-SHARED-HOST-SRC := $(GLOAT-CACHE)/plugin/shared_host.clj
 TOOLS-CLI-VERSION := 1.1.230
@@ -180,6 +181,7 @@ GLOAT-CLI-SRCS := \
   $(GLOAT-CORE)/api.clj \
   $(GLOAT-CLI-OPTIONS-SRC) \
   $(CLI-DEFAULT-SRC) \
+  $(GLOAT-TOKEN-REPLAY-SRC) \
   $(GLOAT-CORE)/contract.clj \
   gloat/src/yamlstar/cli.clj \
 
@@ -201,12 +203,19 @@ _prepare-glj: _prepare-gloat-bin $(GO) $(LOCAL-GLJ-BUILD)
 GLOAT-CLI-GLJ-DEP := _prepare-glj
 endif
 
+ifdef YAML-PARSER-DIR
+CLI-PARSER-SOURCES := $(wildcard $(YAML-PARSER-DIR)/src/yaml_parser/*.clj*)
+LEIN-PARSER-SOURCE := \
+  update-in :source-paths conj '"$(abspath $(YAML-PARSER-DIR))/src"' --
+endif
+
 # Core dependency jar in local maven repository
 CORE-JAR := $(MAVEN-REPOSITORY)/yamlstar/core/$(LIBYAMLSTAR-VERSION)-SNAPSHOT/core-$(LIBYAMLSTAR-VERSION)-SNAPSHOT.jar
 
 
 test: $(CORE-JAR) $(LEIN) $(CLI-DEFAULT-SRC)
-	$(LEIN) update-in :source-paths conj '"$(CLI-DEFAULT-DIR)"' -- test
+	$(LEIN) $(LEIN-PARSER-SOURCE) \
+	  update-in :source-paths conj '"$(CLI-DEFAULT-DIR)"' -- test
 
 ifeq ($(YAMLSTAR_ENGINE),glojure)
 _build-selected: _build-gloat
@@ -300,6 +309,7 @@ $(CLI-BIN-GLOAT): _prepare-gloat _prepare-gloat-bin \
   $(GLOAT-CORE)/resolver.clj \
   $(GLOAT-CORE)/api.clj \
   $(GLOAT-CLI-OPTIONS-SRC) \
+  $(GLOAT-TOKEN-REPLAY-SRC) \
   $(GLOAT-CORE)/contract.clj \
   tui/climit.yaml $(wildcard tui/*.go) $(TUI-DEPS) \
   gloat/src/yamlstar/cli.clj
@@ -335,7 +345,10 @@ $(GLOAT-TOOLS-CLI-SRC): $(TOOLS-CLI-JAR) $(PREPARE-TOOLS-CLI) $(PERL)
 	grep -q '^(ns clojure.tools.cli$$' '$@.tmp'
 	mv '$@.tmp' '$@'
 
+$(GLOAT-TOKEN-REPLAY-SRC): $(GLOAT-CORE)/token_replay.cljc
 $(GLOAT-CLI-OPTIONS-SRC): $(GLOAT-CORE)/cli_options.cljc
+
+$(GLOAT-TOKEN-REPLAY-SRC) $(GLOAT-CLI-OPTIONS-SRC):
 	@mkdir -p $(dir $@)
 	ln -sf $(abspath $<) $@
 
@@ -353,11 +366,12 @@ $(PLUGIN-HOST-LIB): ../core/native/yamlstar_plugin_host.c \
 	$(CC) -O2 -fPIC -c $< -o $(PLUGIN-HOST-DIR)/yamlstar_plugin_host.o
 	$(AR) rcs $@ $(PLUGIN-HOST-DIR)/yamlstar_plugin_host.o
 
-$(CLI-JAR): $(CORE-JAR) $(LEIN) $(CLI-DEFAULT-SRC) \
+$(CLI-JAR): $(CORE-JAR) $(LEIN) $(CLI-DEFAULT-SRC) $(CLI-PARSER-SOURCES) \
   src/yamlstar/cli.clj \
   ../core/native/yamlstar/plugin/SharedPluginHost.java \
   ../core/native/yamlstar_plugin_host.h
-	$(LEIN) update-in :source-paths conj '"$(CLI-DEFAULT-DIR)"' -- uberjar
+	$(LEIN) $(LEIN-PARSER-SOURCE) \
+	  update-in :source-paths conj '"$(CLI-DEFAULT-DIR)"' -- uberjar
 	cp $(CLI-UBERJAR) $@
 endif
 

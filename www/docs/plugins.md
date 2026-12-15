@@ -27,7 +27,7 @@ Options use a `plugin` mapping keyed by plugin API:
 
 ```yaml
 plugin:
-  yaml-parser: reference@v0.2.6
+  yaml-parser: reference@v0.2.7
   yaml-emitter: reference
   alias-data:
     data:
@@ -248,12 +248,13 @@ end stream.
 
 ## YAML parser and emitter implementations
 
-The `reference` implementation uses release `v0.2.6` of the YAML reference
+The `reference` implementation uses release `v0.2.7` of the YAML reference
 parser.
 The canonical Clojure source remains in `yaml/yaml-reference-parser-clj`.
 JVM builds use its Clojars artifact directly.
 Glojure builds use the generated Go module
 `github.com/yamlstar/yamlstar-plugin-parser-reference`.
+The native CLI links the reference scanner from that module as well.
 
 The released native CLI uses the built-in `go-yaml` implementation for both
 parsing and emitting.
@@ -327,7 +328,7 @@ Adjacent `#` comments are accepted after quoted scalars, commas, `]`, and `}`.
 Comments are discarded and are not round-tripped.
 
 JVM builds use `org.yamlstar/yamlstar-plugin-parser-json-comments` version
-`0.1.1` with reference parser `0.2.6`.
+`0.1.1` with reference parser `0.2.7`.
 Native builds link the generated Go module
 `github.com/yamlstar/yamlstar-plugin-parser-json-comments`.
 No separate shared library or Python plugin wheel is needed.

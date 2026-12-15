@@ -74,6 +74,23 @@ formats:
   label: JSON pretty
   flag: -J
   aliases: [--JSON]
+- id: signature
+  label: Signature
+  flag: --signature
+- id: lex
+  label: Lex
+  flag: --lex
+- id: lex-detailed
+  label: Lex detailed
+  flag: --LEX
+- id: tokens
+  label: Tokens
+  flag: -t
+  aliases: [--token]
+- id: tokens-detailed
+  label: Tokens detailed
+  flag: -T
+  aliases: [--TOKEN]
 - id: events
   label: Events
   flag: -e
@@ -131,6 +148,9 @@ panels:
     label: Documents
     choices: [All, First, Last]
     flags: {First: first, Last: last}
+    formats: [yaml, yaml-preserved, json, json-pretty,
+      events, events-detailed, nodes, nodes-detailed,
+      parse, compose, resolve, construct, debug]
   - {field: installation, label: Plugin installation, choices: [Automatic, Disabled], flags: {Disabled: no-install}}
   - {heading: Plugins, gap: true}
   - {field: plugins, kind: controls}

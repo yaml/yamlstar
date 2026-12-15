@@ -192,6 +192,7 @@ shellcheck: $(SHELLCHECK)
 	  util/demo-plugins \
 	  util/release \
 	  util/yamlstar-plugin \
+	  util/test-cli-tokens \
 	  util/release-repo.bash \
 	  util/make.bash \
 	  util/release-binding-published \
