@@ -18,10 +18,6 @@ var (
 	kwAnchor   = lang.NewKeyword("anchor")
 	kwTag      = lang.NewKeyword("tag")
 	kwFlow     = lang.NewKeyword("flow")
-	kwHead     = lang.NewKeyword("head")
-	kwLine     = lang.NewKeyword("line")
-	kwFoot     = lang.NewKeyword("foot")
-	kwTail     = lang.NewKeyword("tail")
 )
 
 // Shape masks for node start events. The key order of every event map is
@@ -247,15 +243,10 @@ func EmitYAMLStarEvents(events any, multi bool, dump string) (string, error) {
 	defer emitter.Delete()
 
 	for items := lang.Seq(events); items != nil; items = items.Next() {
-		value := items.First()
-		event, err := yamlstarEmitterEvent(value, multi)
+		event, err := yamlstarEmitterEvent(items.First(), multi)
 		if err != nil {
 			return "", err
 		}
-		event.HeadComment = eventComment(value, kwHead)
-		event.LineComment = eventComment(value, kwLine)
-		event.FootComment = eventComment(value, kwFoot)
-		event.TailComment = eventComment(value, kwTail)
 		if event.Type == STREAM_END_EVENT {
 			emitter.OpenEnded = false
 		}
@@ -263,24 +254,7 @@ func EmitYAMLStarEvents(events any, multi bool, dump string) (string, error) {
 			return "", err
 		}
 	}
-	// The emitter flushes STREAM-END without consuming its trailing comments.
-	if len(emitter.HeadComment)+len(emitter.TailComment)+len(emitter.FootComment) > 0 {
-		if err := emitter.processHeadComment(); err != nil {
-			return "", err
-		}
-		if err := emitter.processFootComment(); err != nil {
-			return "", err
-		}
-		if err := emitter.flush(); err != nil {
-			return "", err
-		}
-	}
 	return string(output), nil
-}
-
-func eventComment(value any, key lang.Keyword) []byte {
-	text, _ := lang.Get(value, key).(string)
-	return []byte(text)
 }
 
 func yamlstarEmitterEvent(value any, multi bool) (Event, error) {
