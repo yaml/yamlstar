@@ -39,3 +39,7 @@ pom.xml.asc
 /*-repo/
 /*-x64/
 .swift-version
+
+/repos/
+/cli/tui/.cache/
+/www/docs/tui/

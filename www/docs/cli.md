@@ -3,12 +3,31 @@
 The `yaml` command loads YAML and prints JSON by default. It can also expose
 and consume the same event and node contracts as the go-yaml CLI.
 
+## Interactive explorer
+
+Run `yaml` in a terminal, open a file with `yaml --tui config.yaml`, or try
+[the browser CLI](https://yamlstar.org/tui/).
+Run `printf 'a: [b, 3]\n' | yaml` to load stdin into the explorer when stdout
+is a terminal.
+An explicit `yaml -` also reads stdin.
+New sessions show preserved YAML, pretty JSON, events, and nodes.
+Use each output's dropdown to select another representation or debug stage.
+Open its Options to choose documents and plugins.
+Ctrl-G moves the focused output to INPUT so you can inspect an event or node
+representation in the next stage.
+Ctrl-S shows the equivalent shell command.
+Share copies a session link, and Web opens it in the browser.
+
+The terminal saves sessions in `.yamlstar-tui.yaml`.
+Browser sessions use local storage and the bundled plugins.
+When stdout is redirected, bare `yaml` reads stdin and writes compact JSON.
+
 ## Examples
 
 Read from standard input and print compact JSON:
 
 ```bash
-printf 'name: YAMLStar\n' | yaml
+printf 'name: YAMLStar\n' | yaml -j
 ```
 
 Load a file:
