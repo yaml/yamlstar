@@ -72,7 +72,7 @@ wheel: $(PYTHON-VENV) MANIFEST.in Meta $(WHEEL-LIB)
 $(WHEEL-LIB): $(PYTHON-SO)
 	rm -rf $(WHEEL-LIB-DIR)
 	mkdir -p $(dir $@)
-	cp -pL $(dir $<)/libyamlstar.$(SO)* $(WHEEL-LIB-DIR)/
+	cp -pL $< $(WHEEL-LIB-DIR)/
 ifneq ($(OS-NAME),windows)
 	cp -p ../util/yamlstar-plugin $(WHEEL-LIB-DIR)/
 endif
@@ -90,10 +90,10 @@ wheels-from-release: $(PYTHON-VENV) MANIFEST.in Meta
 	    name=$${name%.zip}; \
 	    relplat=$${name#libyamlstar-$(RELEASE-WHEEL-VERSION)-}; \
 	    case "$$relplat" in \
-	      linux-x64) plat=manylinux_2_31_x86_64; libpat='libyamlstar*.so*' ;; \
-	      linux-aarch64) plat=manylinux_2_31_aarch64; libpat='libyamlstar*.so*' ;; \
-	      macos-arm64) plat=macosx_14_0_arm64; libpat='libyamlstar*.dylib*' ;; \
-	      macos-x64) plat=macosx_15_0_x86_64; libpat='libyamlstar*.dylib*' ;; \
+	      linux-x64) plat=manylinux_2_31_x86_64; libpat='libyamlstar.so' ;; \
+	      linux-aarch64) plat=manylinux_2_31_aarch64; libpat='libyamlstar.so' ;; \
+	      macos-arm64) plat=macosx_14_0_arm64; libpat='libyamlstar.dylib' ;; \
+	      macos-x64) plat=macosx_15_0_x86_64; libpat='libyamlstar.dylib' ;; \
 	      windows-x64) plat=win_amd64; libpat='libyamlstar*.dll' ;; \
 	      *) echo "Skipping unsupported Python wheel asset: $$name"; \
 	         continue ;; \
